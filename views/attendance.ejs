@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打卡 - 任务中心</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="top-nav">
+    <h1>👤 打卡</h1>
+  </div>
+
+  <div class="container">
+    <!-- 今日打卡状态 -->
+    <div class="stat-card" style="margin-bottom: 20px;">
+      <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">今日打卡状态</div>
+      <div style="display: flex; justify-content: space-around;">
+        <div>
+          <div style="font-size: 14px; color: var(--gray-600);">上班</div>
+          <div id="clockInStatus" style="font-size: 18px; font-weight: 600; margin-top: 4px;">-</div>
+        </div>
+        <div>
+          <div style="font-size: 14px; color: var(--gray-600);">下班</div>
+          <div id="clockOutStatus" style="font-size: 18px; font-weight: 600; margin-top: 4px;">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 打卡按钮 -->
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px;">
+      <button class="btn btn-primary btn-block" onclick="clockIn()" id="clockInBtn">
+        上班打卡
+      </button>
+      <button class="btn btn-success btn-block" onclick="clockOut()" id="clockOutBtn">
+        下班打卡
+      </button>
+    </div>
+
+    <!-- 打卡历史 -->
+    <div>
+      <h3 style="font-size: 16px; margin-bottom: 12px;">打卡历史</h3>
+      <div id="historyList">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 任务确认模态框(不可关闭) -->
+  <div class="modal" id="confirmModal">
+    <div class="modal-content" style="max-width: 95%;">
+      <div class="modal-header" style="color: var(--danger-color);">
+        ⚠️ 请先处理以下任务
+      </div>
+      <div style="margin-bottom: 16px; color: var(--gray-600); font-size: 14px;">
+        您有逾期或今日到期的任务需要处理,处理完成后才能打卡
+      </div>
+      <div id="tasksToConfirm"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="submitConfirmation()">
+          确认并打卡
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下班打卡回顾模态框 -->
+  <div class="modal" id="clockOutModal">
+    <div class="modal-content">
+      <div class="modal-header">今日工作回顾</div>
+      <div id="completedTasksList"></div>
+      <div class="form-group">
+        <label class="form-label">工作备注</label>
+        <textarea class="form-control" id="workNotes" placeholder="今日工作总结(可选)"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="hideClockOutModal()">取消</button>
+        <button class="btn btn-success" onclick="submitClockOut()">确认下班</button>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/bottom-nav', { active: 'profile' }) %>
+
+  <script>
+    const userId = <%= user.id %>;
+    let currentLocation = null;
+    let tasksToConfirm = [];
+    let completedTasks = [];
+
+    // 获取位置
+    function getLocation() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('浏览器不支持地理位置'));
+          return;
+        }
+        
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            resolve({
+              lat: position.coords.latitude,
+              lng: position.coords.longitude
+            });
+          },
+          (error) => {
+            reject(new Error('位置获取失败: ' + error.message));
+          }
+        );
+      });
+    }
+
+    async function loadTodayStatus() {
+      try {
+        const res = await fetch('/api/attendance/today');
+        const data = await res.json();
+        
+        if (data.success) {
+          const { hasClockedIn, hasClockedOut, records } = data.data;
+          
+          if (hasClockedIn) {
+            const clockInRecord = records.find(r => r.type === 'clock_in');
+            const time = new Date(clockInRecord.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clockInStatus').textContent = time;
+            document.getElementById('clockInStatus').style.color = 'var(--success-color)';
+            document.getElementById('clockInBtn').disabled = true;
+            document.getElementById('clockInBtn').style.opacity = '0.5';
+          } else {
+            document.getElementById('clockInStatus').textContent = '未打卡';
+            document.getElementById('clockInStatus').style.color = 'var(--gray-400)';
+          }
+          
+          if (hasClockedOut) {
+            const clockOutRecord = records.find(r => r.type === 'clock_out');
+            const time = new Date(clockOutRecord.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clockOutStatus').textContent = time;
+            document.getElementById('clockOutStatus').style.color = 'var(--success-color)';
+            document.getElementById('clockOutBtn').disabled = true;
+            document.getElementById('clockOutBtn').style.opacity = '0.5';
+          } else {
+            document.getElementById('clockOutStatus').textContent = '未打卡';
+            document.getElementById('clockOutStatus').style.color = 'var(--gray-400)';
+          }
+        }
+      } catch (error) {
+        console.error('加载打卡状态失败:', error);
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/attendance/history?limit=10');
+        const data = await res.json();
+        
+        if (data.success) {
+          const listDiv = document.getElementById('historyList');
+          
+          if (data.data.length === 0) {
+            listDiv.innerHTML = '<div class="empty-state">暂无打卡记录</div>';
+            return;
+          }
+          
+          listDiv.innerHTML = data.data.map(record => {
+            const time = new Date(record.created_at).toLocaleString('zh-CN');
+            const type = record.type === 'clock_in' ? '上班' : '下班';
+            const icon = record.type === 'clock_in' ? '🌅' : '🌙';
+            
+            return `
+              <div class="notification-item">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <span style="font-size: 18px;">${icon}</span>
+                    <span style="font-weight: 600; margin-left: 8px;">${type}打卡</span>
+                  </div>
+                  <div style="font-size: 13px; color: var(--gray-600);">${time}</div>
+                </div>
+                ${record.notes ? `<div style="font-size: 13px; color: var(--gray-600); margin-top: 4px;">${record.notes}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (error) {
+        console.error('加载打卡历史失败:', error);
+      }
+    }
+
+    async function clockIn() {
+      try {
+        // 获取位置
+        currentLocation = await getLocation();
+        
+        // 检查是否需要确认任务
+        const res = await fetch('/api/attendance/clock-in', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            location_lat: currentLocation.lat,
+            location_lng: currentLocation.lng
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          alert('上班打卡成功!');
+          loadTodayStatus();
+          loadHistory();
+        } else if (data.requireConfirmation) {
+          // 需要确认任务
+          tasksToConfirm = data.tasks;
+          showConfirmModal();
+        } else {
+          alert(data.error || '打卡失败');
+        }
+      } catch (error) {
+        alert('打卡失败: ' + error.message);
+      }
+    }
+
+    function showConfirmModal() {
+      const tasksDiv = document.getElementById('tasksToConfirm');
+      
+      tasksDiv.innerHTML = tasksToConfirm.map((task, index) => {
+        const isOverdue = new Date(task.due_at) < new Date();
+        const dueDate = new Date(task.due_at).toLocaleString('zh-CN');
+        
+        return `
+          <div class="task-card ${isOverdue ? 'overdue' : ''}" style="margin-bottom: 12px;">
+            <div class="task-title">${task.title}</div>
+            <div class="task-due ${isOverdue ? 'overdue' : ''}">
+              ${isOverdue ? '⚠️ 已逾期' : '今日到期'}: ${dueDate}
+            </div>
+            <div style="margin-top: 12px;">
+              <label style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600;">请选择操作:</label>
+              <select class="form-control" id="action_${task.id}" onchange="handleActionChange(${task.id})">
+                <option value="">请选择</option>
+                <option value="complete">标记完成</option>
+                <option value="delay">申请延期</option>
+                <option value="continue">继续进行</option>
+              </select>
+              <div id="delay_form_${task.id}" style="display: none; margin-top: 8px;">
+                <input type="datetime-local" class="form-control" id="new_due_${task.id}" style="margin-bottom: 8px;">
+                <textarea class="form-control" id="reason_${task.id}" placeholder="延期原因(不少于10字)" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      document.getElementById('confirmModal').classList.add('show');
+    }
+
+    function handleActionChange(taskId) {
+      const action = document.getElementById(`action_${taskId}`).value;
+      const delayForm = document.getElementById(`delay_form_${taskId}`);
+      
+      if (action === 'delay') {
+        delayForm.style.display = 'block';
+        // 设置默认延期时间为3天后
+        const future = new Date();
+        future.setDate(future.getDate() + 3);
+        document.getElementById(`new_due_${taskId}`).value = future.toISOString().slice(0, 16);
+      } else {
+        delayForm.style.display = 'none';
+      }
+    }
+
+    async function submitConfirmation() {
+      const confirmed_tasks = [];
+      
+      for (const task of tasksToConfirm) {
+        const action = document.getElementById(`action_${task.id}`).value;
+        
+        if (!action) {
+          alert(`请为任务"${task.title}"选择操作`);
+          return;
+        }
+        
+        const item = {
+          task_id: task.id,
+          action: action
+        };
+        
+        if (action === 'delay') {
+          const new_due_at = document.getElementById(`new_due_${task.id}`).value;
+          const reason = document.getElementById(`reason_${task.id}`).value;
+          
+          if (!new_due_at || !reason || reason.length < 10) {
+            alert(`任务"${task.title}"的延期原因不能少于10个字`);
+            return;
+          }
+          
+          item.new_due_at = new_due_at;
+          item.reason = reason;
+        }
+        
+        confirmed_tasks.push(item);
+      }
+      
+      try {
+        const res = await fetch('/api/attendance/clock-in-confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            location_lat: currentLocation.lat,
+            location_lng: currentLocation.lng,
+            confirmed_tasks: confirmed_tasks
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          document.getElementById('confirmModal').classList.remove('show');
+          alert('上班打卡成功!');
+          loadTodayStatus();
+          loadHistory();
+        } else {
+          alert(data.error || '打卡失败');
+        }
+      } catch (error) {
+        alert('打卡失败: ' + error.message);
+      }
+    }
+
+    async function clockOut() {
+      try {
+        // 获取今日完成的任务
+        const tasksRes = await fetch('/api/tasks/my');
+        const tasksData = await tasksRes.json();
+        
+        if (tasksData.success) {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          
+          completedTasks = tasksData.data.filter(t => {
+            if (!t.completed_at) return false;
+            const completedDate = new Date(t.completed_at);
+            completedDate.setHours(0, 0, 0, 0);
+            return completedDate.getTime() === today.getTime();
+          });
+          
+          showClockOutModal();
+        }
+      } catch (error) {
+        alert('加载任务失败: ' + error.message);
+      }
+    }
+
+    function showClockOutModal() {
+      const listDiv = document.getElementById('completedTasksList');
+      
+      if (completedTasks.length === 0) {
+        listDiv.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--gray-600);">今日暂无完成的任务</div>';
+      } else {
+        listDiv.innerHTML = `
+          <div style="margin-bottom: 16px;">
+            <div style="font-weight: 600; margin-bottom: 8px;">今日完成任务 (${completedTasks.length})</div>
+            ${completedTasks.map(task => `
+              <div style="background: var(--gray-50); padding: 12px; border-radius: 6px; margin-bottom: 8px;">
+                <div style="font-weight: 500; margin-bottom: 4px;">${task.title}</div>
+                <div style="font-size: 13px; color: var(--gray-600);">
+                  预计: ${task.estimated_hours || 0}h
+                  <input type="number" step="0.5" placeholder="实际工时" style="margin-left: 12px; padding: 4px 8px; border: 1px solid var(--gray-300); border-radius: 4px; width: 80px;" id="hours_${task.id}">
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      
+      document.getElementById('clockOutModal').classList.add('show');
+    }
+
+    function hideClockOutModal() {
+      document.getElementById('clockOutModal').classList.remove('show');
+    }
+
+    async function submitClockOut() {
+      try {
+        const location = await getLocation();
+        const notes = document.getElementById('workNotes').value;
+        
+        const completed_tasks = completedTasks.map(task => {
+          const hoursInput = document.getElementById(`hours_${task.id}`);
+          return {
+            task_id: task.id,
+            actual_hours: hoursInput ? parseFloat(hoursInput.value) || 0 : 0
+          };
+        });
+        
+        const res = await fetch('/api/attendance/clock-out', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            location_lat: location.lat,
+            location_lng: location.lng,
+            completed_tasks: completed_tasks,
+            notes: notes
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          hideClockOutModal();
+          alert('下班打卡成功!');
+          loadTodayStatus();
+          loadHistory();
+        } else {
+          alert(data.error || '打卡失败');
+        }
+      } catch (error) {
+        alert('打卡失败: ' + error.message);
+      }
+    }
+
+    loadTodayStatus();
+    loadHistory();
+  </script>
+</body>
+</html>

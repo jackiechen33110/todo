@@ -1,0 +1,42 @@
+<div class="sidebar">
+  <ul class="sidebar-menu">
+    <li class="sidebar-menu-item">
+      <a href="/" class="<%= active === 'home' ? 'active' : '' %>">
+        <span class="sidebar-menu-icon">🏠</span>
+        <span>首页</span>
+      </a>
+    </li>
+    <li class="sidebar-menu-item">
+      <a href="/tasks" class="<%= active === 'tasks' ? 'active' : '' %>">
+        <span class="sidebar-menu-icon">📋</span>
+        <span>任务管理</span>
+      </a>
+    </li>
+    <li class="sidebar-menu-item">
+      <a href="/attendance" class="<%= active === 'attendance' ? 'active' : '' %>">
+        <span class="sidebar-menu-icon">⏰</span>
+        <span>考勤打卡</span>
+      </a>
+    </li>
+    <li class="sidebar-menu-item">
+      <a href="/analysis" class="<%= active === 'analysis' ? 'active' : '' %>">
+        <span class="sidebar-menu-icon">📊</span>
+        <span>数据分析</span>
+      </a>
+    </li>
+    <li class="sidebar-menu-item">
+      <a href="/notifications" class="<%= active === 'notifications' ? 'active' : '' %>">
+        <span class="sidebar-menu-icon">🔔</span>
+        <span>通知中心</span>
+      </a>
+    </li>
+    <% if (user && user.role === 'admin') { %>
+    <li class="sidebar-menu-item">
+      <a href="/admin/monitoring" class="<%= active === 'monitoring' ? 'active' : '' %>">
+        <span class="sidebar-menu-icon">🎯</span>
+        <span>执行监控</span>
+      </a>
+    </li>
+    <% } %>
+  </ul>
+</div>

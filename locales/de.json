@@ -1,0 +1,104 @@
+{
+  "common": {
+    "home": "Startseite",
+    "tasks": "Aufgaben",
+    "analysis": "Analyse",
+    "notifications": "Benachrichtigungen",
+    "profile": "Profil",
+    "logout": "Abmelden",
+    "confirm": "Bestätigen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "submit": "Einreichen",
+    "back": "Zurück",
+    "loading": "Laden..."
+  },
+  "task": {
+    "title": "Aufgabentitel",
+    "description": "Beschreibung",
+    "assignee": "Verantwortlich",
+    "creator": "Ersteller",
+    "dueDate": "Fälligkeitsdatum",
+    "priority": "Priorität",
+    "status": "Status",
+    "category": "Kategorie",
+    "estimatedHours": "Geschätzte Stunden",
+    "actualHours": "Tatsächliche Stunden",
+    "createTask": "Aufgabe erstellen",
+    "editTask": "Aufgabe bearbeiten",
+    "deleteTask": "Aufgabe löschen",
+    "taskDetails": "Aufgabendetails",
+    "noAssignee": "Kein Verantwortlicher zugewiesen",
+    "noDueDate": "Fälligkeitsdatum erforderlich"
+  },
+  "status": {
+    "pending": "Ausstehend",
+    "in_progress": "In Bearbeitung",
+    "review": "Überprüfung",
+    "completed": "Abgeschlossen",
+    "cancelled": "Abgebrochen"
+  },
+  "priority": {
+    "P0": "Dringend",
+    "P1": "Wichtig",
+    "P2": "Normal"
+  },
+  "notification": {
+    "taskCreated": "Neue Aufgabe zugewiesen",
+    "dueSoon": "Aufgabe läuft bald ab",
+    "overdue": "Aufgabe überfällig",
+    "delayApproved": "Verzögerungsantrag genehmigt",
+    "taskCompleted": "Aufgabe abgeschlossen",
+    "dailySummary": "Tägliche Aufgabenzusammenfassung"
+  },
+  "attendance": {
+    "clockIn": "Einstempeln",
+    "clockOut": "Ausstempeln",
+    "confirmTasks": "Aufgaben bestätigen",
+    "overdueTasksWarning": "Sie haben überfällige oder heute fällige Aufgaben",
+    "cannotClockIn": "Kann nicht einstempeln, bis Aufgaben bearbeitet sind",
+    "locationRequired": "Standortberechtigung erforderlich",
+    "markComplete": "Als erledigt markieren",
+    "applyDelay": "Verzögerung beantragen",
+    "continue": "Fortfahren"
+  },
+  "delay": {
+    "applyDelay": "Verzögerung beantragen",
+    "newDueDate": "Neues Fälligkeitsdatum",
+    "reason": "Grund für Verzögerung",
+    "reasonRequired": "Grund muss mindestens 10 Zeichen lang sein",
+    "delayCount": "Anzahl Verzögerungen",
+    "delayHistory": "Verzögerungsverlauf"
+  },
+  "analysis": {
+    "personal": "Persönliche Statistik",
+    "team": "Team-Statistik",
+    "weekCompleted": "Diese Woche abgeschlossen",
+    "currentTasks": "Aktuelle Aufgaben",
+    "overdueCount": "Anzahl überfällig",
+    "avgCompletionTime": "Durchschnittliche Fertigstellungszeit",
+    "delayCount": "Anzahl Verzögerungen",
+    "weekNew": "Diese Woche neu",
+    "backlog": "Aktueller Rückstand",
+    "overdueRate": "Überfälligkeitsrate",
+    "efficiency": "Effizienz-Rangliste"
+  },
+  "admin": {
+    "monitoring": "Überwachung",
+    "totalOverdue": "Gesamt überfällig",
+    "overdueRanking": "Überfälligkeits-Rangliste",
+    "delayRanking": "Verzögerungs-Rangliste",
+    "highRiskTasks": "Hochrisiko-Aufgaben",
+    "longestOverdue": "Längste Überfälligkeit"
+  },
+  "error": {
+    "unauthorized": "Nicht autorisiert",
+    "notFound": "Nicht gefunden",
+    "serverError": "Serverfehler",
+    "invalidInput": "Ungültige Eingabe",
+    "taskNotFound": "Aufgabe nicht gefunden",
+    "permissionDenied": "Zugriff verweigert"
+  }
+}

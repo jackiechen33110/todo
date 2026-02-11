@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分析 - 任务中心</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="top-nav">
+    <h1>📊 数据分析</h1>
+    <% if (user.role === 'admin') { %>
+      <a href="/admin/monitoring" style="font-size: 13px; color: var(--primary-color);">监控</a>
+    <% } %>
+  </div>
+
+  <div class="container">
+    <!-- 个人统计 -->
+    <div style="margin-bottom: 24px;">
+      <h3 style="font-size: 16px; margin-bottom: 12px;">个人统计</h3>
+      
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+        <div class="stat-card">
+          <div class="stat-value" id="weekCompleted">-</div>
+          <div class="stat-label">本周完成</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="currentTasks">-</div>
+          <div class="stat-label">当前任务</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-value" id="overdueCount">-</div>
+          <div class="stat-label">逾期次数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="avgTime">-</div>
+          <div class="stat-label">平均完成(小时)</div>
+        </div>
+      </div>
+      
+      <div class="stat-card" style="margin-top: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="stat-label">累计延期次数</div>
+          <div class="stat-value" style="font-size: 24px;" id="delayCount">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 团队统计 -->
+    <div>
+      <h3 style="font-size: 16px; margin-bottom: 12px;">团队统计</h3>
+      
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
+        <div class="stat-card">
+          <div class="stat-value" id="teamWeekNew">-</div>
+          <div class="stat-label">本周新增</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="teamWeekCompleted">-</div>
+          <div class="stat-label">本周完成</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="teamBacklog">-</div>
+          <div class="stat-label">当前积压</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-value" id="teamOverdueRate">-</div>
+          <div class="stat-label">逾期率</div>
+        </div>
+      </div>
+
+      <!-- 效率排行 -->
+      <div class="stat-card">
+        <div style="font-weight: 600; margin-bottom: 12px;">效率排行</div>
+        <div id="efficiencyRanking">
+          <div class="loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/bottom-nav', { active: 'analysis' }) %>
+
+  <script>
+    async function loadPersonalStats() {
+      try {
+        const res = await fetch('/api/stats/personal');
+        const data = await res.json();
+        
+        if (data.success) {
+          const stats = data.data;
+          document.getElementById('weekCompleted').textContent = stats.weekCompleted;
+          document.getElementById('currentTasks').textContent = stats.currentTasks;
+          document.getElementById('overdueCount').textContent = stats.overdueCount;
+          document.getElementById('avgTime').textContent = stats.avgCompletionTime;
+          document.getElementById('delayCount').textContent = stats.delayCount;
+        }
+      } catch (error) {
+        console.error('加载个人统计失败:', error);
+      }
+    }
+
+    async function loadTeamStats() {
+      try {
+        const res = await fetch('/api/stats/team');
+        const data = await res.json();
+        
+        if (data.success) {
+          const stats = data.data;
+          document.getElementById('teamWeekNew').textContent = stats.weekNew;
+          document.getElementById('teamWeekCompleted').textContent = stats.weekCompleted;
+          document.getElementById('teamBacklog').textContent = stats.backlog;
+          document.getElementById('teamOverdueRate').textContent = stats.overdueRate + '%';
+          
+          // 渲染效率排行
+          const rankingDiv = document.getElementById('efficiencyRanking');
+          
+          if (stats.efficiency.length === 0) {
+            rankingDiv.innerHTML = '<div style="text-align: center; color: var(--gray-600); padding: 20px;">暂无数据</div>';
+            return;
+          }
+          
+          rankingDiv.innerHTML = stats.efficiency.map((user, index) => {
+            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+            return `
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 16px; width: 30px;">${medal}</span>
+                  <span style="font-weight: 500;">${user.name}</span>
+                </div>
+                <div style="text-align: right; font-size: 13px;">
+                  <div style="color: var(--success-color);">✓ ${user.completed}</div>
+                  ${user.overdue > 0 ? `<div style="color: var(--danger-color);">⚠ ${user.overdue}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (error) {
+        console.error('加载团队统计失败:', error);
+      }
+    }
+
+    loadPersonalStats();
+    loadTeamStats();
+  </script>
+</body>
+</html>

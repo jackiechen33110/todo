@@ -1,0 +1,104 @@
+{
+  "common": {
+    "home": "首页",
+    "tasks": "任务",
+    "analysis": "分析",
+    "notifications": "通知",
+    "profile": "我的",
+    "logout": "退出",
+    "confirm": "确认",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "submit": "提交",
+    "back": "返回",
+    "loading": "加载中..."
+  },
+  "task": {
+    "title": "任务标题",
+    "description": "任务描述",
+    "assignee": "负责人",
+    "creator": "创建人",
+    "dueDate": "截止时间",
+    "priority": "优先级",
+    "status": "状态",
+    "category": "分类",
+    "estimatedHours": "预计工时",
+    "actualHours": "实际工时",
+    "createTask": "创建任务",
+    "editTask": "编辑任务",
+    "deleteTask": "删除任务",
+    "taskDetails": "任务详情",
+    "noAssignee": "无负责人不得创建",
+    "noDueDate": "截止时间不能为空"
+  },
+  "status": {
+    "pending": "待处理",
+    "in_progress": "进行中",
+    "review": "待审核",
+    "completed": "已完成",
+    "cancelled": "已取消"
+  },
+  "priority": {
+    "P0": "紧急",
+    "P1": "重要",
+    "P2": "普通"
+  },
+  "notification": {
+    "taskCreated": "新任务已分配给您",
+    "dueSoon": "任务即将到期",
+    "overdue": "任务已逾期",
+    "delayApproved": "延期申请已通过",
+    "taskCompleted": "任务已完成",
+    "dailySummary": "每日任务汇总"
+  },
+  "attendance": {
+    "clockIn": "上班打卡",
+    "clockOut": "下班打卡",
+    "confirmTasks": "确认任务",
+    "overdueTasksWarning": "您有逾期或今日到期的任务需要处理",
+    "cannotClockIn": "未处理完任务前无法打卡",
+    "locationRequired": "需要授权位置信息才能打卡",
+    "markComplete": "标记完成",
+    "applyDelay": "申请延期",
+    "continue": "继续进行"
+  },
+  "delay": {
+    "applyDelay": "申请延期",
+    "newDueDate": "新截止时间",
+    "reason": "延期原因",
+    "reasonRequired": "延期原因不能少于10个字",
+    "delayCount": "延期次数",
+    "delayHistory": "延期历史"
+  },
+  "analysis": {
+    "personal": "个人统计",
+    "team": "团队统计",
+    "weekCompleted": "本周完成",
+    "currentTasks": "当前任务",
+    "overdueCount": "逾期次数",
+    "avgCompletionTime": "平均完成时间",
+    "delayCount": "延期次数",
+    "weekNew": "本周新增",
+    "backlog": "当前积压",
+    "overdueRate": "逾期率",
+    "efficiency": "效率排行"
+  },
+  "admin": {
+    "monitoring": "执行监控",
+    "totalOverdue": "当前逾期总数",
+    "overdueRanking": "人员逾期排行",
+    "delayRanking": "延期次数排行",
+    "highRiskTasks": "高风险任务",
+    "longestOverdue": "最长逾期天数"
+  },
+  "error": {
+    "unauthorized": "未授权访问",
+    "notFound": "未找到资源",
+    "serverError": "服务器错误",
+    "invalidInput": "输入无效",
+    "taskNotFound": "任务不存在",
+    "permissionDenied": "权限不足"
+  }
+}

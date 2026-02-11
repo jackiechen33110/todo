@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>执行监控 - 任务中心</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="top-nav">
+    <h1>🎯 执行监控</h1>
+    <a href="/analysis" style="font-size: 13px; color: var(--primary-color);">返回</a>
+  </div>
+
+  <div class="container">
+    <!-- 核心指标 -->
+    <div style="margin-bottom: 24px;">
+      <h3 style="font-size: 16px; margin-bottom: 12px;">核心指标</h3>
+      
+      <div class="stat-card danger" style="margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="stat-label">当前逾期总数</div>
+          <div class="stat-value" style="font-size: 32px;" id="totalOverdue">-</div>
+        </div>
+      </div>
+
+      <div class="stat-card" style="margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="stat-label">最长逾期天数</div>
+          <div class="stat-value" style="font-size: 32px; color: var(--warning-color);" id="longestOverdue">-</div>
+        </div>
+        <div id="longestTask" style="font-size: 13px; color: var(--gray-600); margin-top: 8px;"></div>
+      </div>
+    </div>
+
+    <!-- 人员逾期排行 -->
+    <div style="margin-bottom: 24px;">
+      <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--danger-color);">⚠️ 人员逾期排行</h3>
+      <div class="stat-card">
+        <div id="overdueRanking">
+          <div class="loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 延期次数排行 -->
+    <div style="margin-bottom: 24px;">
+      <h3 style="font-size: 16px; margin-bottom: 12px;">📊 延期次数排行</h3>
+      <div class="stat-card">
+        <div id="delayRanking">
+          <div class="loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 高风险任务 -->
+    <div>
+      <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--danger-color);">💥 高风险任务(延期>5次)</h3>
+      <div id="highRiskTasks">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/bottom-nav', { active: 'analysis' }) %>
+
+  <script>
+    async function loadMonitoring() {
+      try {
+        const res = await fetch('/api/admin/monitoring');
+        const data = await res.json();
+        
+        if (data.success) {
+          const monitoring = data.data;
+          
+          // 核心指标
+          document.getElementById('totalOverdue').textContent = monitoring.totalOverdue;
+          
+          if (monitoring.longestOverdue) {
+            const days = Math.floor((new Date() - new Date(monitoring.longestOverdue.due_at)) / (1000 * 60 * 60 * 24));
+            document.getElementById('longestOverdue').textContent = days;
+            document.getElementById('longestTask').textContent = 
+              `任务: ${monitoring.longestOverdue.title} (负责人: ${monitoring.longestOverdue.assignee_name})`;
+          } else {
+            document.getElementById('longestOverdue').textContent = '0';
+            document.getElementById('longestTask').textContent = '暂无逾期任务';
+          }
+          
+          // 人员逾期排行
+          const overdueDiv = document.getElementById('overdueRanking');
+          if (monitoring.overdueRanking.length === 0) {
+            overdueDiv.innerHTML = '<div style="text-align: center; color: var(--gray-600); padding: 20px;">暂无数据</div>';
+          } else {
+            overdueDiv.innerHTML = monitoring.overdueRanking.map((user, index) => {
+              return `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 16px; width: 30px; color: var(--gray-600);">${index + 1}.</span>
+                    <span style="font-weight: 500;">${user.name}</span>
+                  </div>
+                  <div style="font-size: 18px; font-weight: 700; color: var(--danger-color);">
+                    ${user.overdue_count}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+          
+          // 延期次数排行
+          const delayDiv = document.getElementById('delayRanking');
+          if (monitoring.delayRanking.length === 0) {
+            delayDiv.innerHTML = '<div style="text-align: center; color: var(--gray-600); padding: 20px;">暂无数据</div>';
+          } else {
+            delayDiv.innerHTML = monitoring.delayRanking.map((user, index) => {
+              return `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 16px; width: 30px; color: var(--gray-600);">${index + 1}.</span>
+                    <span style="font-weight: 500;">${user.name}</span>
+                  </div>
+                  <div style="font-size: 18px; font-weight: 700; color: var(--warning-color);">
+                    ${user.total_delays}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+          
+          // 高风险任务
+          const riskDiv = document.getElementById('highRiskTasks');
+          if (monitoring.highRiskTasks.length === 0) {
+            riskDiv.innerHTML = '<div class="empty-state">暂无高风险任务</div>';
+          } else {
+            riskDiv.innerHTML = monitoring.highRiskTasks.map(task => {
+              const isOverdue = new Date(task.due_at) < new Date();
+              const dueDate = new Date(task.due_at).toLocaleString('zh-CN');
+              
+              return `
+                <div class="task-card overdue" style="border-left-color: var(--danger-color); border-left-width: 4px;">
+                  <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div class="task-title">${task.title}</div>
+                    <span class="badge" style="background: var(--danger-color); color: #ffffff;">
+                      延期${task.delay_count}次
+                    </span>
+                  </div>
+                  <div class="task-meta">
+                    <span class="badge badge-${task.priority.toLowerCase()}">${task.priority}</span>
+                    <span>负责人: ${task.assignee_name}</span>
+                  </div>
+                  <div class="task-due overdue">
+                    ⚠️ 截止: ${dueDate}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+      } catch (error) {
+        console.error('加载监控数据失败:', error);
+      }
+    }
+
+    loadMonitoring();
+    
+    // 每30秒自动刷新
+    setInterval(loadMonitoring, 30000);
+  </script>
+</body>
+</html>

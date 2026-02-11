@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页 - 任务中心</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="top-nav">
+    <div class="top-nav-inner">
+      <h1>📋 任务中心系统</h1>
+      <div class="top-nav-actions">
+        <div class="user-info">
+          <div class="user-avatar"><%= user.name.charAt(0) %></div>
+          <span><%= user.name %></span>
+          <span style="color: var(--text-disabled);">|</span>
+          <a href="/logout" style="color: var(--danger-color); text-decoration: none;">退出</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/sidebar', { active: 'home', user: user }) %>
+
+  <div class="main-content">
+    <div class="container">
+      <div class="page-header">
+        <h2 class="page-title">工作台</h2>
+        <div style="display: flex; gap: 12px;">
+          <a href="/attendance" class="btn btn-primary">
+            <span>⏰</span>
+            <span>打卡</span>
+          </a>
+          <a href="/tasks" class="btn btn-default">
+            <span>📋</span>
+            <span>查看任务</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 统计卡片 -->
+      <div class="stats-grid">
+        <div class="stat-card primary">
+          <div class="stat-card-title">当前任务</div>
+          <div class="stat-card-value" id="currentTasks">-</div>
+          <div class="stat-card-trend">进行中的任务数量</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-card-title">逾期任务</div>
+          <div class="stat-card-value" id="overdueTasks">-</div>
+          <div class="stat-card-trend">需要立即处理</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-card-title">今日到期</div>
+          <div class="stat-card-value" id="todayDue">-</div>
+          <div class="stat-card-trend">今天需要完成的任务</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-card-title">本周完成</div>
+          <div class="stat-card-value" id="weekCompleted">-</div>
+          <div class="stat-card-trend">本周已完成任务数</div>
+        </div>
+      </div>
+
+      <!-- 逾期任务 -->
+      <div id="overdueSection" style="display: none;">
+        <div class="card">
+          <div class="card-header">
+            <span style="color: var(--danger-color);">⚠️ 逾期任务</span>
+            <a href="/tasks?filter=overdue" style="font-size: 14px; color: var(--primary-color); text-decoration: none;">查看全部 →</a>
+          </div>
+          <div class="card-body">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th style="width: 40%;">任务标题</th>
+                  <th style="width: 15%;">优先级</th>
+                  <th style="width: 15%;">状态</th>
+                  <th style="width: 20%;">截止时间</th>
+                  <th style="width: 10%;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="overdueList"></tbody>
+            </table>
+            <div class="task-cards" id="overdueCards"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 今日到期 -->
+      <div id="todaySection" style="display: none;">
+        <div class="card">
+          <div class="card-header">
+            <span>📅 今日到期</span>
+            <a href="/tasks?filter=today" style="font-size: 14px; color: var(--primary-color); text-decoration: none;">查看全部 →</a>
+          </div>
+          <div class="card-body">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th style="width: 40%;">任务标题</th>
+                  <th style="width: 15%;">优先级</th>
+                  <th style="width: 15%;">状态</th>
+                  <th style="width: 20%;">截止时间</th>
+                  <th style="width: 10%;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="todayList"></tbody>
+            </table>
+            <div class="task-cards" id="todayCards"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 进行中任务 -->
+      <div id="inProgressSection" style="display: none;">
+        <div class="card">
+          <div class="card-header">
+            <span>🔄 进行中</span>
+            <a href="/tasks?filter=in_progress" style="font-size: 14px; color: var(--primary-color); text-decoration: none;">查看全部 →</a>
+          </div>
+          <div class="card-body">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th style="width: 40%;">任务标题</th>
+                  <th style="width: 15%;">优先级</th>
+                  <th style="width: 15%;">状态</th>
+                  <th style="width: 20%;">截止时间</th>
+                  <th style="width: 10%;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="inProgressList"></tbody>
+            </table>
+            <div class="task-cards" id="inProgressCards"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/bottom-nav', { active: 'home' }) %>
+
+  <script>
+    const userId = <%= user.id %>;
+    
+    async function loadDashboard() {
+      try {
+        // 加载统计数据
+        const statsRes = await fetch('/api/stats/personal');
+        const statsData = await statsRes.json();
+        
+        if (statsData.success) {
+          document.getElementById('currentTasks').textContent = statsData.data.currentTasks;
+          document.getElementById('weekCompleted').textContent = statsData.data.weekCompleted;
+          document.getElementById('overdueTasks').textContent = statsData.data.overdueCount;
+        }
+
+        // 加载任务列表
+        const tasksRes = await fetch('/api/tasks/my');
+        const tasksData = await tasksRes.json();
+        
+        if (tasksData.success) {
+          const tasks = tasksData.data;
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const tomorrow = new Date(today);
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          
+          const overdueTasks = tasks.filter(t => new Date(t.due_at) < today && !['completed', 'cancelled'].includes(t.status));
+          const todayTasks = tasks.filter(t => {
+            const due = new Date(t.due_at);
+            return due >= today && due < tomorrow && !['completed', 'cancelled'].includes(t.status);
+          });
+          const inProgressTasks = tasks.filter(t => t.status === 'in_progress');
+          
+          document.getElementById('todayDue').textContent = todayTasks.length;
+          
+          if (overdueTasks.length > 0) {
+            document.getElementById('overdueSection').style.display = 'block';
+            document.getElementById('overdueList').innerHTML = overdueTasks.slice(0, 5).map(renderTaskRow).join('');
+            document.getElementById('overdueCards').innerHTML = overdueTasks.slice(0, 5).map(renderTaskCard).join('');
+          }
+          
+          if (todayTasks.length > 0) {
+            document.getElementById('todaySection').style.display = 'block';
+            document.getElementById('todayList').innerHTML = todayTasks.slice(0, 5).map(renderTaskRow).join('');
+            document.getElementById('todayCards').innerHTML = todayTasks.slice(0, 5).map(renderTaskCard).join('');
+          }
+          
+          if (inProgressTasks.length > 0) {
+            document.getElementById('inProgressSection').style.display = 'block';
+            document.getElementById('inProgressList').innerHTML = inProgressTasks.slice(0, 5).map(renderTaskRow).join('');
+            document.getElementById('inProgressCards').innerHTML = inProgressTasks.slice(0, 5).map(renderTaskCard).join('');
+          }
+        }
+      } catch (error) {
+        console.error('加载数据失败:', error);
+      }
+    }
+    
+    function renderTaskRow(task) {
+      const isOverdue = new Date(task.due_at) < new Date() && !['completed', 'cancelled'].includes(task.status);
+      const dueDate = new Date(task.due_at).toLocaleString('zh-CN', { 
+        year: 'numeric',
+        month: '2-digit', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+      
+      return `
+        <tr class="${isOverdue ? 'overdue' : ''}" onclick="window.location.href='/tasks?id=${task.id}'">
+          <td>
+            <div style="font-weight: 500;">${task.title}</div>
+            ${task.delay_count > 0 ? `<div style="font-size: 12px; color: var(--warning-color); margin-top: 4px;">已延期 ${task.delay_count} 次</div>` : ''}
+          </td>
+          <td><span class="badge badge-${task.priority.toLowerCase()}">${task.priority}</span></td>
+          <td><span class="badge badge-${task.status}">${getStatusText(task.status)}</span></td>
+          <td style="${isOverdue ? 'color: var(--danger-color); font-weight: 500;' : ''}">${isOverdue ? '⚠️ ' : ''}${dueDate}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); viewTask(${task.id})">查看</button>
+          </td>
+        </tr>
+      `;
+    }
+    
+    function renderTaskCard(task) {
+      const isOverdue = new Date(task.due_at) < new Date() && !['completed', 'cancelled'].includes(task.status);
+      const dueDate = new Date(task.due_at).toLocaleString('zh-CN', { 
+        month: '2-digit', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+      
+      return `
+        <div class="task-card ${isOverdue ? 'overdue' : ''}" onclick="window.location.href='/tasks?id=${task.id}'">
+          <div class="task-title">${task.title}</div>
+          <div class="task-meta">
+            <span class="badge badge-${task.priority.toLowerCase()}">${task.priority}</span>
+            <span class="badge badge-${task.status}">${getStatusText(task.status)}</span>
+            <span style="${isOverdue ? 'color: var(--danger-color); font-weight: 500;' : ''}">${isOverdue ? '⚠️ ' : ''}${dueDate}</span>
+          </div>
+          ${task.delay_count > 0 ? `<div style="font-size: 12px; color: var(--warning-color); margin-top: 8px;">已延期 ${task.delay_count} 次</div>` : ''}
+        </div>
+      `;
+    }
+    
+    function getStatusText(status) {
+      const map = {
+        'pending': '待处理',
+        'in_progress': '进行中',
+        'review': '待审核',
+        'completed': '已完成',
+        'cancelled': '已取消'
+      };
+      return map[status] || status;
+    }
+    
+    function viewTask(id) {
+      window.location.href = `/tasks?id=${id}`;
+    }
+    
+    loadDashboard();
+  </script>
+</body>
+</html>

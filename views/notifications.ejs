@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>通知 - 任务中心</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="top-nav">
+    <h1>🔔 通知中心</h1>
+    <button class="btn btn-outline" style="padding: 6px 12px; font-size: 13px;" onclick="markAllRead()">
+      全部已读
+    </button>
+  </div>
+
+  <div class="container">
+    <!-- 筛选 -->
+    <div style="margin-bottom: 16px; display: flex; gap: 8px;">
+      <button class="btn btn-outline" onclick="filterNotifications('all')" id="filter-all">全部</button>
+      <button class="btn btn-outline" onclick="filterNotifications('unread')" id="filter-unread">未读</button>
+    </div>
+
+    <!-- 通知列表 -->
+    <div id="notificationList">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <%- include('partials/bottom-nav', { active: 'notifications' }) %>
+
+  <script>
+    let currentFilter = 'all';
+    
+    async function loadNotifications() {
+      try {
+        const unreadParam = currentFilter === 'unread' ? '?unread=true' : '';
+        const res = await fetch('/api/notifications' + unreadParam);
+        const data = await res.json();
+        
+        if (data.success) {
+          renderNotifications(data.data.notifications);
+        }
+      } catch (error) {
+        console.error('加载通知失败:', error);
+      }
+    }
+
+    function filterNotifications(filter) {
+      currentFilter = filter;
+      
+      // 更新按钮状态
+      document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+        btn.style.background = 'transparent';
+        btn.style.color = 'var(--gray-700)';
+      });
+      document.getElementById(`filter-${filter}`).style.background = 'var(--primary-color)';
+      document.getElementById(`filter-${filter}`).style.color = '#ffffff';
+      
+      loadNotifications();
+    }
+
+    function renderNotifications(notifications) {
+      const listDiv = document.getElementById('notificationList');
+      
+      if (notifications.length === 0) {
+        listDiv.innerHTML = '<div class="empty-state"><div class="icon">📭</div><div>暂无通知</div></div>';
+        return;
+      }
+      
+      listDiv.innerHTML = notifications.map(notif => {
+        const time = new Date(notif.created_at).toLocaleString('zh-CN');
+        const typeIcon = getTypeIcon(notif.type);
+        
+        return `
+          <div class="notification-item ${!notif.is_read ? 'unread' : ''}" onclick="markAsRead(${notif.id})">
+            <div style="display: flex; align-items: start; gap: 8px;">
+              <span style="font-size: 20px;">${typeIcon}</span>
+              <div style="flex: 1;">
+                <div class="notification-content">${notif.content}</div>
+                ${notif.task_title ? `<div style="font-size: 13px; color: var(--primary-color); margin-top: 4px;">📋 ${notif.task_title}</div>` : ''}
+                <div class="notification-time">${time}</div>
+              </div>
+              ${!notif.is_read ? '<span style="width: 8px; height: 8px; background: var(--primary-color); border-radius: 50%;"></span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getTypeIcon(type) {
+      const icons = {
+        'TASK_CREATED': '📝',
+        'DUE_SOON': '⏰',
+        'OVERDUE': '⚠️',
+        'OVERDUE_48H': '🚨',
+        'OVERDUE_72H': '🆘',
+        'HIGH_DELAY': '⚡',
+        'HIGH_RISK': '💥',
+        'TASK_COMPLETED': '✅',
+        'DAILY_SUMMARY': '📊'
+      };
+      return icons[type] || '🔔';
+    }
+
+    async function markAsRead(id) {
+      try {
+        await fetch(`/api/notifications/${id}/read`, {
+          method: 'PATCH'
+        });
+        loadNotifications();
+      } catch (error) {
+        console.error('标记已读失败:', error);
+      }
+    }
+
+    async function markAllRead() {
+      try {
+        await fetch('/api/notifications/read-all', {
+          method: 'PATCH'
+        });
+        loadNotifications();
+      } catch (error) {
+        console.error('标记所有已读失败:', error);
+      }
+    }
+
+    filterNotifications('all');
+  </script>
+</body>
+</html>
